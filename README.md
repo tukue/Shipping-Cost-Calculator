@@ -72,11 +72,11 @@ To coordinate the calculation process, the application uses:
     - Uses the factory to calculate and return the shipping cost
 
 - **A main entry point**
-    - Creates objects
-    - Wires dependencies together
-    - Runs the application
+    - Starts the Spring application context
+    - Retrieves the shipping service
+    - Runs the sample requests and closes the context
 
-At this stage, **all objects are created manually using `new`**.
+Spring now creates the calculators, factory, and service. Shipping requests remain plain Java records.
 
 ---
 
@@ -84,7 +84,7 @@ At this stage, **all objects are created manually using `new`**.
 
 Your task is to **refactor this application using the Spring Framework**.
 
-Currently, the application is written using **pure Java**, where:
+The starter application was written using **pure Java**, where:
 
 - Objects are created manually using `new`
 - Dependencies are wired together in the `main` method
@@ -124,6 +124,17 @@ Refactor the application so that:
 
 ---
 
+## Running the Application
+
+Run `se.lexicon.Main` from your IDE with JDK 25 and the Maven dependencies loaded.
+The sample requests print shipping costs of `17.0`, `92.5`, `11.0`, and `115.0`.
+
+`AppConfig` enables component scanning. Spring registers both calculators and the
+factory as components, and `ShippingService` as a service. The existing single
+constructors inject all calculators into the factory and the factory into the
+service. `Main` retrieves the service from the context and closes the context
+using try-with-resources.
+
 ## Running Tests
 
 With JDK 25 and Maven installed, run:
@@ -134,4 +145,5 @@ mvn --batch-mode --no-transfer-progress verify
 
 GitHub Actions runs this build on every push and pull request. You can also run it
 manually from the Actions tab. Tests cover strategy selection, shipping prices
-(including zero and fractional weights), and unsupported shipping combinations.
+(including zero and fractional weights), unsupported shipping combinations,
+Spring constructor injection, and the console entry point.
