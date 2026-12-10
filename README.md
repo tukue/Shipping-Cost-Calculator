@@ -47,6 +47,8 @@ The application is designed using **interfaces and multiple implementations**:
 
 - Multiple implementations of that interface, each responsible for a specific case:
     - Standard Domestic Shipping
+    - Express Domestic Shipping
+    - Standard International Shipping
     - Express International Shipping
 
 Each implementation knows:
@@ -104,7 +106,7 @@ Refactor the application so that:
 
 ---
 
-## Optional Tasks
+## Optional Tasks (Implemented)
 
 1. **Add More Shipping Strategies**
     - Domestic Express
@@ -127,13 +129,46 @@ Refactor the application so that:
 ## Running the Application
 
 Run `se.lexicon.Main` from your IDE with JDK 25 and the Maven dependencies loaded.
-The sample requests print shipping costs of `17.0`, `92.5`, `11.0`, and `115.0`.
+At startup, each calculator prints one bean creation message. The six sample
+requests print shipping costs of `17.0`, `92.5`, `11.0`, `115.0`, `30.0`, and
+`60.0` using default or production prices.
 
-`AppConfig` enables component scanning. Spring registers both calculators and the
+`AppConfig` enables component scanning. Spring registers all four calculators and the
 factory as components, and `ShippingService` as a service. The existing single
 constructors inject all calculators into the factory and the factory into the
 service. `Main` retrieves the service from the context and closes the context
-using try-with-resources.
+using try-with-resources. Each calculator receives its base cost and per-kg rate
+through constructor parameters annotated with `@Value`. Its `@PostConstruct`
+method logs creation after dependency injection.
+
+## Pricing and Profiles
+
+The formula for every strategy is `base cost + cost per kg × weight in kg`.
+The following workshop rates are configurable:
+
+| Strategy | Default / prod base cost | Default / prod per kg | Dev base cost | Dev per kg |
+| --- | ---: | ---: | ---: | ---: |
+| Domestic Standard | 5 | 1.2 | 3 | 0.8 |
+| Domestic Express | 10 | 2.0 | 6 | 1.5 |
+| International Standard | 15 | 3.0 | 10 | 2.0 |
+| International Express | 25 | 4.5 | 20 | 3.5 |
+
+- `src/main/resources/application.properties` supplies all default prices.
+- `application-dev.properties` supplies development overrides.
+- `application-prod.properties` explicitly sets the production prices, matching the defaults.
+
+Select one profile at a time by adding `-Dspring.profiles.active=dev` or
+`-Dspring.profiles.active=prod` to your IDE's Java VM options. With no active
+profile, the default prices apply. The dev sample requests print `11.0`, `72.5`,
+`7.0`, `90.0`, `21.0`, and `40.0`.
+
+This is a Spring Core application: `AppConfig` loads the default properties with
+`@PropertySource`, while the profile-specific configuration classes load the
+matching override file using `@Profile` and `@PropertySource`.
+
+Individual prices can also be overridden with Java system properties. For
+example, `-Dshipping.domestic.standard.base-cost=7` overrides the base cost in
+both the default and profile-specific files.
 
 ## Running Tests
 
@@ -145,5 +180,6 @@ mvn --batch-mode --no-transfer-progress verify
 
 GitHub Actions runs this build on every push and pull request. You can also run it
 manually from the Actions tab. Tests cover strategy selection, shipping prices
-(including zero and fractional weights), unsupported shipping combinations,
-Spring constructor injection, and the console entry point.
+(including zero and fractional weights), missing strategies in a partial factory,
+Spring constructor injection, default/dev/prod prices, external price overrides,
+bean lifecycle logging, and the console entry point.

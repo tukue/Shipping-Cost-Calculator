@@ -11,17 +11,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ShippingCalculatorTest {
     @ParameterizedTest
     @CsvSource({
-            "DOMESTIC, STANDARD, true, false",
-            "DOMESTIC, EXPRESS, false, false",
-            "INTERNATIONAL, STANDARD, false, false",
-            "INTERNATIONAL, EXPRESS, false, true"
+            "DOMESTIC, STANDARD, true, false, false, false",
+            "DOMESTIC, EXPRESS, false, true, false, false",
+            "INTERNATIONAL, STANDARD, false, false, true, false",
+            "INTERNATIONAL, EXPRESS, false, false, false, true"
     })
     void supportsOnlyItsDestinationAndSpeed(Destination destination, Speed speed,
-                                           boolean domesticSupported,
-                                           boolean internationalSupported) {
+                                           boolean domesticStandardSupported,
+                                           boolean domesticExpressSupported,
+                                           boolean internationalStandardSupported,
+                                           boolean internationalExpressSupported) {
         var request = new ShippingRequest(destination, speed, 10.0);
 
-        assertEquals(domesticSupported, new StandardDomesticShipping().supports(request));
-        assertEquals(internationalSupported, new ExpressInternationalShipping().supports(request));
+        assertEquals(domesticStandardSupported, new StandardDomesticShipping(5, 1.2).supports(request));
+        assertEquals(domesticExpressSupported, new ExpressDomesticShipping(10, 2).supports(request));
+        assertEquals(internationalStandardSupported, new StandardInternationalShipping(15, 3).supports(request));
+        assertEquals(internationalExpressSupported, new ExpressInternationalShipping(25, 4.5).supports(request));
     }
 }
