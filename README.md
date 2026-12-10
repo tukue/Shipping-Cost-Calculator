@@ -123,3 +123,15 @@ Refactor the application so that:
     - Use different prices per profile
 
 ---
+
+## Running Tests
+
+With JDK 25 and Maven installed, run:
+
+```sh
+mvn --batch-mode --no-transfer-progress verify
+```
+
+GitHub Actions runs this build on every push and pull request. You can also run it
+manually from the Actions tab. Tests cover strategy selection, shipping prices
+(including zero and fractional weights), and unsupported shipping combinations.
