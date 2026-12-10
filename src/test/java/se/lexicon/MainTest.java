@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Isolated("Captures JVM-wide System.out while running the application")
 class MainTest {
     @Test
-    void springApplicationPrintsTheOriginalQuotes() {
+    void springApplicationLogsBeanCreationAndPrintsAllShippingStrategies() {
         var output = new ByteArrayOutputStream();
         var originalOut = System.out;
 
@@ -28,7 +28,17 @@ class MainTest {
                 "Shipping cost: 17.0",
                 "Shipping cost: 92.5",
                 "Shipping cost: 11.0",
-                "Shipping cost: 115.0"
-        ), output.toString(StandardCharsets.UTF_8).lines().toList());
+                "Shipping cost: 115.0",
+                "Shipping cost: 30.0",
+                "Shipping cost: 60.0"
+        ), output.toString(StandardCharsets.UTF_8).lines()
+                .filter(line -> line.startsWith("Shipping cost: ")).toList());
+        assertEquals(List.of(
+                "Created shipping calculator: ExpressDomesticShipping",
+                "Created shipping calculator: ExpressInternationalShipping",
+                "Created shipping calculator: StandardDomesticShipping",
+                "Created shipping calculator: StandardInternationalShipping"
+        ), output.toString(StandardCharsets.UTF_8).lines()
+                .filter(line -> line.startsWith("Created shipping calculator: ")).sorted().toList());
     }
 }
