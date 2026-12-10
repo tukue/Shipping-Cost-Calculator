@@ -6,6 +6,6 @@ import org.springframework.context.annotation.PropertySource;
 
 @Configuration
 @Profile("prod")
-@PropertySource("classpath:application-prod.properties")
+@PropertySource({"classpath:application.properties", "classpath:application-prod.properties"})
 public class ProductionPricingConfig {
 }

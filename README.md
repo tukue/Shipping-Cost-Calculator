@@ -162,9 +162,12 @@ Select one profile at a time by adding `-Dspring.profiles.active=dev` or
 profile, the default prices apply. The dev sample requests print `11.0`, `72.5`,
 `7.0`, `90.0`, `21.0`, and `40.0`.
 
-This is a Spring Core application: `AppConfig` loads the default properties with
-`@PropertySource`, while the profile-specific configuration classes load the
-matching override file using `@Profile` and `@PropertySource`.
+This is a Spring Core application: `AppConfig` discovers the pricing configuration
+classes. Each profile-specific configuration uses `@PropertySource` to load
+`application.properties` first and its override file second, so the profile prices
+win regardless of configuration registration order. `DefaultPricingConfig` loads
+only the default prices when neither `dev` nor `prod` is active, including when
+other unrelated profiles are selected.
 
 Individual prices can also be overridden with Java system properties. For
 example, `-Dshipping.domestic.standard.base-cost=7` overrides the base cost in
@@ -180,6 +183,7 @@ mvn --batch-mode --no-transfer-progress verify
 
 GitHub Actions runs this build on every push and pull request. You can also run it
 manually from the Actions tab. Tests cover strategy selection, shipping prices
-(including zero and fractional weights), missing strategies in a partial factory,
-Spring constructor injection, default/dev/prod prices, external price overrides,
-bean lifecycle logging, and the console entry point.
+(including zero and fractional weights), rejection by a Spring-wired service with
+a partial calculator registry, constructor injection, default/dev/prod prices,
+configuration registration order, external price overrides, bean lifecycle logging,
+and the console entry point.

@@ -20,6 +20,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AppConfigTest {
     @Test
@@ -45,6 +46,7 @@ class AppConfigTest {
             "default, DOMESTIC, EXPRESS, 30.0",
             "default, INTERNATIONAL, STANDARD, 45.0",
             "default, INTERNATIONAL, EXPRESS, 70.0",
+            "test, DOMESTIC, STANDARD, 17.0",
             "dev, DOMESTIC, STANDARD, 11.0",
             "dev, DOMESTIC, EXPRESS, 21.0",
             "dev, INTERNATIONAL, STANDARD, 30.0",
@@ -66,6 +68,49 @@ class AppConfigTest {
             var service = context.getBean(ShippingService.class);
             assertEquals(expectedCost, service.quote(
                     new ShippingRequest(destination, speed, 10.0)), 0.000001);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "dev, true, 11.0",
+            "dev, false, 11.0",
+            "prod, true, 17.0",
+            "prod, false, 17.0"
+    })
+    void profilePricesDoNotDependOnConfigurationRegistrationOrder(
+            String profile, boolean pricingConfigFirst, double expectedCost) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().setActiveProfiles(profile);
+            Class<?> pricingConfig = profile.equals("dev")
+                    ? DevelopmentPricingConfig.class : ProductionPricingConfig.class;
+            if (pricingConfigFirst) {
+                context.register(pricingConfig, AppConfig.class);
+            } else {
+                context.register(AppConfig.class, pricingConfig);
+            }
+            context.refresh();
+
+            var service = context.getBean(ShippingService.class);
+            assertEquals(expectedCost, service.quote(
+                    new ShippingRequest(Destination.DOMESTIC, Speed.STANDARD, 10.0)), 0.000001);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DOMESTIC, EXPRESS", "INTERNATIONAL, STANDARD", "INTERNATIONAL, EXPRESS"})
+    void injectedServiceRejectsRequestsWithoutAMatchingCalculator(Destination destination, Speed speed) {
+        try (var context = new AnnotationConfigApplicationContext(
+                DefaultPricingConfig.class, StandardDomesticShipping.class,
+                ShippingCalculatorFactory.class, ShippingService.class)) {
+            var service = context.getBean(ShippingService.class);
+            assertEquals(17.0, service.quote(
+                    new ShippingRequest(Destination.DOMESTIC, Speed.STANDARD, 10.0)), 0.000001);
+            var request = new ShippingRequest(destination, speed, 10.0);
+
+            var exception = assertThrows(IllegalArgumentException.class, () -> service.quote(request));
+
+            assertEquals("No calculator for request: " + request, exception.getMessage());
         }
     }
 
