@@ -1,6 +1,7 @@
 package se.lexicon;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -9,6 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@Isolated("Captures JVM-wide System.out while running the application")
 class MainTest {
     @Test
     void springApplicationPrintsTheOriginalQuotes() {
